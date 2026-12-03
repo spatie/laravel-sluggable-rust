@@ -112,6 +112,25 @@ fn configure() -> laravel::foundation::ApplicationBuilder {
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env("DB_CONNECTION", driver)
         .with_env("DATABASE_URL", url)
+        .with_config(|config, _| {
+            #[cfg(feature = "sqlite")]
+            if std::env::var("TEST_DATABASE_URL").is_err() {
+                use laravel::config::database::{ConnectionConfig, Database};
+                use laravel::db::sqlx::sqlite::SqliteConnectOptions;
+
+                // A drive-free absolute name also survives SQLx's Windows URL conversion.
+                let mut connection = ConnectionConfig::sqlite(
+                    SqliteConnectOptions::new()
+                        .filename("//localhost/sluggable-memory")
+                        .in_memory(true),
+                );
+                connection.max_connections = 1;
+                config
+                    .section_mut::<Database>()
+                    .add_connection("sqlite", connection);
+            }
+            let _ = config;
+        })
         .with_providers(|providers| {
             providers.add(service_provider());
         })

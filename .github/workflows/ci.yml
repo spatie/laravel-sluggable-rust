@@ -80,7 +80,7 @@ jobs:
           - database: mariadb
             driver: mysql
             feature: mysql
-            url: mysql://root:secret@127.0.0.1:3307/sluggable_test
+            url: mariadb://root:secret@127.0.0.1:3307/sluggable_test
     services:
       postgres:
         image: postgres:17
