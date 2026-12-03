@@ -3095,7 +3095,6 @@ dependencies = [
  "percent-encoding",
  "serde_json",
  "spatie-laravel-package-tools",
- "tempfile",
  "thiserror",
  "tokio",
 ]

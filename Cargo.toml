@@ -9,10 +9,13 @@ license = "MIT"
 repository = "https://github.com/spatie/laravel-sluggable-rust"
 documentation = "https://spatie.be/docs/laravel-sluggable-rust"
 readme = "README.md"
-keywords = ["spatie"]
-categories = ["development-tools"]
+keywords = ["spatie", "laravel", "slug", "models"]
+categories = ["web-programming", "database"]
 publish = true
 include = ["/src/", "/tests/", "!/tests/**/__pycache__/**", "!/tests/**/*.pyc", "/build.rs", "/docs/", "/README.md", "/LICENSE.md", "/CHANGELOG.md", "/CONTRIBUTING.md", "/SECURITY.md", "/Cargo.lock"]
+
+[package.metadata.docs.rs]
+features = ["sqlite"]
 
 [lib]
 name = "spatie_sluggable"
@@ -31,7 +34,6 @@ mysql = ["laravel/database-mysql"]
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
-tempfile = "3"
 serde_json = "1"
 
 [lints.rust]
