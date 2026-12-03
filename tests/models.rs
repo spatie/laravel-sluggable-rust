@@ -24,9 +24,8 @@ struct Post {
 }
 
 impl Post {
-    fn slug_options(mode: &str) -> SlugOptions<Self, Option<String>> {
-        let options = SlugOptions::create(Self::slug, |post, slug| post.slug = slug)
-            .generate_slugs_from(Self::title);
+    fn slug_options(mode: &str) -> SlugOptions<Self> {
+        let options = SlugOptions::create(Self::slug).generate_slugs_from(Self::title);
         match mode {
             "duplicates" => options.allow_duplicate_slugs(),
             "no-create" => options.do_not_generate_slugs_on_create(),
@@ -65,7 +64,7 @@ impl Post {
             "short" => options.slugs_should_be_no_longer_than(3),
             "invalid-length" => options.slugs_should_be_no_longer_than(0),
             "invalid-separator" => options.using_separator(""),
-            "invalid-source" => SlugOptions::create(Self::slug, |post, slug| post.slug = slug),
+            "invalid-source" => SlugOptions::create(Self::slug),
             "source-error" => options
                 .generate_slugs_using(|_, _| Err(laravel::Error::msg("Source is unavailable"))),
             "transliterator" => {
@@ -97,7 +96,7 @@ struct Article {
 
 impl Article {
     fn slug_options() -> SlugOptions<Self, Json<BTreeMap<String, String>>> {
-        SlugOptions::create(Self::slug, |article, slug| article.slug = slug)
+        SlugOptions::create(Self::slug)
             .generate_slugs_from(Self::title)
             .with_locales(["en", "nl"])
     }
@@ -192,6 +191,49 @@ async fn creates_updates_and_persists_unique_slugs(app: Application) -> laravel:
         .await?
         .unwrap();
     assert_eq!(found.id, second.id);
+    Ok(())
+}
+
+#[laravel::test(app = app)]
+async fn finds_slugs_in_the_configured_column_and_preserves_query_constraints(
+    _app: Application,
+) -> laravel::Result<()> {
+    let first = post("First title", "").await?;
+    let mut second = post("Second title", "").await?;
+    update!(second {
+        subtitle: "custom%_slug"
+    })
+    .await?;
+
+    let found = Post::slug_options("")
+        .find_by_slug("second-title")
+        .await?
+        .unwrap();
+    assert_eq!(found.id, second.id);
+    assert!(
+        Post::slug_options("")
+            .find_by_slug("missing")
+            .await?
+            .is_none()
+    );
+    let options = SlugOptions::create(Post::subtitle);
+    assert_eq!(
+        options.find_by_slug("custom%_slug").await?.unwrap().id,
+        second.id
+    );
+    assert!(options.find_by_slug("custom-other-slug").await?.is_none());
+    assert!(
+        Post::slug_options("")
+            .find_by_slug_query(
+                Post::query().filter(Post::id.eq(first.id)),
+                "second-title",
+                None,
+                None
+            )
+            .first()
+            .await?
+            .is_none()
+    );
     Ok(())
 }
 
@@ -428,6 +470,12 @@ async fn translated_slugs_use_locale_specific_uniqueness_and_fallbacks(
     assert_eq!(first.slug.0["nl"], "hallo-wereld");
     assert_eq!(second.slug.0["en"], "hello-world-1");
     assert_eq!(second.slug.0["nl"], "hallo-wereld-1");
+    assert_eq!(
+        Article::find_by_slug("hello-world").await?.unwrap().id,
+        first.id
+    );
+    assert!(Article::find_by_slug("hallo-wereld").await?.is_none());
+    assert!(Article::find_by_slug("missing").await?.is_none());
     let found = Article::slug_options()
         .find_by_slug_query(Article::query(), "hello-world", Some("fr"), Some("en"))
         .first()

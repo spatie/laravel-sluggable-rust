@@ -10,6 +10,19 @@ The package delegates slug generation and self-healing URL logic to replaceable 
 
 Per-model `SlugOptions` remain application-owned. Source callbacks, skip callbacks, scope, transliteration and suffix generation can all be replaced without replacing the complete action.
 
+## Customizing one model
+
+For a different transliteration rule, supply a callback on the model's options. This leaves uniqueness and suffix handling in place:
+
+```rust
+# include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/post.rs"));
+# fn main() {
+let options = Post::slug_options()
+    .using_transliterator(|text, _language| Ok(text.replace('&', " and ")));
+# let _ = options;
+# }
+```
+
 ## Replacing slug generation
 
 Implement `SlugGenerator::generate`. It returns a boxed, sendable future yielding `laravel::Result<String>`. Return an error to abort the model write. Delegate to `GenerateSlug` when you only want to alter part of the request:

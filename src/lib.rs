@@ -1,4 +1,4 @@
-#![doc = include_str!("../README.md")]
+#![doc = include_str!(concat!(env!("OUT_DIR"), "/README.md"))]
 
 mod generator;
 mod language_maps;
@@ -65,11 +65,19 @@ pub fn service_provider() -> Package {
 
 /// Connect model options to Laravel's native create and update hooks.
 ///
-/// The expression returns a fresh `SlugOptions` for the model. Implement `Hooks`
-/// directly instead when the model also needs other hooks.
+/// Also adds `Model::find_by_slug`. The expression returns a fresh `SlugOptions`
+/// for the model. Implement `Hooks` and a lookup method directly instead when
+/// the model needs custom lifecycle or lookup behavior.
 #[macro_export]
 macro_rules! slug_hooks {
     ($model:ty, $options:expr) => {
+        impl $model {
+            /// Find a model by its configured slug, or the first configured locale.
+            pub async fn find_by_slug(slug: &str) -> ::laravel::Result<Option<Self>> {
+                ($options).find_by_slug(slug).await
+            }
+        }
+
         impl ::laravel::model::Hooks for $model {
             async fn creating(draft: &mut ::laravel::model::Draft<Self>) -> ::laravel::Result<()> {
                 ($options).on_create(draft).await

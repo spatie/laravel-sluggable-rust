@@ -9,15 +9,17 @@
 This package generates a unique slug for any Laravel Rust model whenever it is created or updated. Define the model's slug options and connect them to Laravel's native hooks.
 
 ```rust
-# include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/example_app.rs"));
-# #[tokio::main]
-# async fn main() -> laravel::Result<()> {
-# let app = example_app().await;
-# app.scope(async || {
-use laravel::model::{model, create};
+let post = create!(Post { title: "activerecord is awesome" }).await?;
+assert_eq!(post.slug.as_deref(), Some("activerecord-is-awesome"));
+```
+
+Tell the model which column to read and which to write:
+
+```rust
+use laravel::model::model;
 use spatie_sluggable::{SlugOptions, slug_hooks};
 
-#[model(hooks, table = "example_posts")]
+#[model(hooks)]
 pub struct Post {
     pub id: i64,
     pub title: String,
@@ -25,19 +27,12 @@ pub struct Post {
 }
 
 impl Post {
-    fn slug_options() -> SlugOptions<Self, Option<String>> {
-        SlugOptions::create(Self::slug, |post, slug| post.slug = slug)
-            .generate_slugs_from(Self::title)
+    fn slug_options() -> SlugOptions<Self> {
+        SlugOptions::create(Self::slug).generate_slugs_from(Self::title)
     }
 }
 
 slug_hooks!(Post, Post::slug_options());
-
-let post = create!(Post { title: "activerecord is awesome" }).await?;
-assert_eq!(post.slug.as_deref(), Some("activerecord-is-awesome"));
-# Ok::<_, laravel::Error>(())
-# }).await
-# }
 ```
 
 Slugs are unique by default. You can combine source columns, provide callbacks, scope uniqueness, change suffixes, or preserve existing slugs. JSON columns support one slug per locale. Self-healing route keys combine the slug with the primary key, so renamed titles can redirect old links with HTTP 308.
@@ -54,10 +49,8 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 
 Requires Rust 1.99+, Laravel Rust >=0.1.0, <1.0 and Package Tools >=0.1.5, <1.0.
 
-```toml
-[dependencies]
-spatie-laravel-sluggable = "0.1"
-laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false, features = ["database-sqlite"] }
+```sh
+cargo add spatie-laravel-sluggable
 ```
 
 Select your application's database driver, then register `spatie_sluggable::service_provider()` in `with_providers`. See [installation and setup](https://spatie.be/docs/laravel-sluggable-rust/v1/installation-setup).
@@ -75,7 +68,7 @@ cargo test --locked --all-targets --features sqlite
 cargo test --locked --doc --features sqlite
 ```
 
-CI tests Laravel Rust 0.1.0 and the latest compatible release with SQLite, PostgreSQL, MySQL, and MariaDB. Stable Rust runs on Linux, macOS, and Windows. See [testing](docs/testing.md) for the database setup and other checks.
+See [contributing](CONTRIBUTING.md) for the database setup and other checks.
 
 ## Changelog
 

@@ -3,31 +3,22 @@ title: Testing
 weight: 10
 ---
 
-Run the model integration tests and executable guides with SQLite:
+Test slugs through normal model writes. Register the package provider and your migrations in the application's test setup, just as in [Generating your first slug](basic-usage/getting-started). Use Laravel's `refresh_database()` to isolate each test.
 
-```sh
-cargo fmt --all -- --check
-cargo clippy --locked --all-targets --all-features -- -D warnings
-cargo test --locked --all-targets --features sqlite
-cargo test --locked --doc --features sqlite
-cargo doc --locked --no-deps --all-features
-cargo package --locked --features sqlite
+```rust
+# include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/example_app.rs"));
+# include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/post.rs"));
+# #[tokio::main]
+# async fn main() -> laravel::Result<()> {
+# let app = example_app().await;
+# app.scope(async || {
+let post = create!(Post { title: "Hello World" }).await?;
+
+assert_eq!(post.slug.as_deref(), Some("hello-world"));
+app.assert_database_has("posts", json!({ "id": post.id, "slug": "hello-world" })).await;
+# Ok::<_, laravel::Error>(())
+# }).await
+# }
 ```
 
-The tests create real Laravel applications with the package provider, host-owned migrations and routes. Model creates and updates verify persistence, unique suffixes, explicit slugs, skip settings, source callbacks, scopes, transliteration, JSON locales, and replaceable actions. HTTP requests verify canonical URLs and stale redirects.
-
-README.md and all Markdown guides participate in rustdoc tests. Hidden `# ` lines provide imports, migrated SQLite fixtures and assertions. Run doctests separately; `--all-targets` does not include them.
-
-## Other databases
-
-Point `TEST_DATABASE_URL` at a disposable test database and set `TEST_DATABASE_DRIVER` to `pgsql` or `mysql`. Then run the same integration tests with `--no-default-features --features postgres` or `--no-default-features --features mysql`. MariaDB uses the MySQL driver.
-
-Laravel's `refresh_database()` creates isolated database copies and wraps each test in a rolled-back transaction. The database user needs permission to create databases. Never use production database credentials for this command.
-
-## Version and platform coverage
-
-CI tests Laravel Rust 0.1.0 and the latest compatible release on Linux, macOS and Windows with SQLite. The database matrix repeats both Laravel versions with PostgreSQL 17, MySQL 8.4 and MariaDB 11. A separate job tests Rust 1.99.0; the platform matrix uses stable Rust.
-
-CI also regenerates the language maps from a pinned portable-ascii commit and checks for changes. The generated file contains the upstream MIT license. The package behavior was inventoried from `spatie/laravel-sluggable` at `bb23b584efcc133ab9bd72ff1f6c4fae589c039d`.
-
-Run `cargo audit` with access to the RustSec advisory database to check dependency advisories.
+Use your model's table name in the database assertion. Create a second record with the same title to check the uniqueness suffix, or update the title to check regeneration. No slug fake is needed.

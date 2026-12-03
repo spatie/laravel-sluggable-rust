@@ -9,9 +9,29 @@ Slugs are unique by default. On a collision, the package appends a counter start
 
 `start_slug_suffix_from(2)` starts collisions at `-2`. Values below one are clamped to one. The package uses the first available suffix, so gaps can be reused.
 
+```rust
+# include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/post.rs"));
+# fn main() {
+let options = Post::slug_options().start_slug_suffix_from(2);
+# let _ = options;
+# }
+```
+
 ## Always append a suffix
 
 `use_suffix_on_first_occurrence()` adds a suffix even when the base slug is available. Combine it with `start_slug_suffix_from` to choose the first number.
+
+```rust
+# include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/post.rs"));
+# fn main() {
+let options = Post::slug_options()
+    .start_slug_suffix_from(2)
+    .use_suffix_on_first_occurrence();
+# let _ = options;
+# }
+```
+
+The first slug for "Hello World" is `hello-world-2`, followed by `hello-world-3`.
 
 ## A custom suffix generator
 

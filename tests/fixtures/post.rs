@@ -1,7 +1,7 @@
 use laravel::model::{model, create, update};
 use spatie_sluggable::{SlugOptions, slug_hooks};
 
-#[model(hooks, table = "example_posts")]
+#[model(hooks)]
 pub struct Post {
     pub id: i64,
     pub title: String,
@@ -9,9 +9,8 @@ pub struct Post {
 }
 
 impl Post {
-    fn slug_options() -> SlugOptions<Self, Option<String>> {
-        SlugOptions::create(Self::slug, |post, slug| post.slug = slug)
-            .generate_slugs_from(Self::title)
+    fn slug_options() -> SlugOptions<Self> {
+        SlugOptions::create(Self::slug).generate_slugs_from(Self::title)
     }
 }
 

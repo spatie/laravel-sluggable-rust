@@ -96,13 +96,11 @@ impl SlugValue for Json<BTreeMap<String, String>> {
 type Source<M> = dyn Fn(&SlugContext<'_, M>, Option<&str>) -> laravel::Result<String> + Send + Sync;
 type Scope<M> = dyn Fn(Builder, &SlugContext<'_, M>) -> Builder + Send + Sync;
 type Skip<M> = dyn Fn(&SlugContext<'_, M>) -> bool + Send + Sync;
-type Setter<M, T> = dyn Fn(&mut M, T) + Send + Sync;
 
 /// Per-model slug configuration, with typed columns and replaceable callbacks.
 #[must_use]
-pub struct SlugOptions<M, T = String> {
+pub struct SlugOptions<M, T = Option<String>> {
     destination: Column<M, T>,
-    setter: Arc<Setter<M, T>>,
     sources: Vec<Arc<Source<M>>>,
     skip: Option<Arc<Skip<M>>>,
     scope: Option<Arc<Scope<M>>>,
@@ -127,15 +125,10 @@ impl<M, T> fmt::Debug for SlugOptions<M, T> {
 }
 
 impl<M: Model, T: SlugValue> SlugOptions<M, T> {
-    /// Choose the destination and how to assign it on an existing model.
-    /// Creation writes directly into Laravel's typed draft.
-    pub fn create(
-        destination: Column<M, T>,
-        setter: impl Fn(&mut M, T) + Send + Sync + 'static,
-    ) -> Self {
+    /// Choose the destination column for creates and updates.
+    pub fn create(destination: Column<M, T>) -> Self {
         Self {
             destination,
-            setter: Arc::new(setter),
             sources: vec![],
             skip: None,
             scope: None,
@@ -298,7 +291,7 @@ impl<M: Model, T: SlugValue> SlugOptions<M, T> {
             )
             .await?
         {
-            (self.setter)(model, value);
+            *self.destination.__get_mut(model) = value;
         }
         Ok(())
     }
@@ -315,7 +308,7 @@ impl<M: Model, T: SlugValue> SlugOptions<M, T> {
             )
             .await?
         {
-            (self.setter)(model, value);
+            *self.destination.__get_mut(model) = value;
         }
         Ok(())
     }
@@ -407,6 +400,19 @@ impl<M: Model, T: SlugValue> SlugOptions<M, T> {
             generated = true;
         }
         Ok(generated.then_some(value))
+    }
+
+    /// Find a model by its configured slug column, returning `None` when absent.
+    /// Translated columns use the first configured locale without a fallback.
+    /// Use `find_by_slug_query` to constrain the query or select other locales.
+    pub async fn find_by_slug(&self, slug: &str) -> laravel::Result<Option<M>> {
+        if T::TRANSLATED && self.locales.is_empty() {
+            return Err(Error::MissingLocale.into());
+        }
+        let locale = T::TRANSLATED.then(|| self.locales[0].as_str());
+        self.find_by_slug_query(laravel::model::__query::<M>(), slug, locale, None)
+            .first()
+            .await
     }
 
     /// Return a query for finding a model by this slug, optionally scoped by the caller.

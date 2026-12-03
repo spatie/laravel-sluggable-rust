@@ -7,7 +7,7 @@ This walkthrough takes a `Post` model from nothing to a working slug in three st
 
 ## 1. Configure the model
 
-Tell the package which column to read and which to write. The setter assigns the generated value when an existing model is updated; creation writes directly into Laravel's draft.
+Create `src/models/post.rs` and export it from `src/models/mod.rs` with `pub mod post;`. Tell the package which column to read and which to write:
 
 ```rust
 use laravel::model::model;
@@ -21,16 +21,15 @@ pub struct Post {
 }
 
 impl Post {
-    fn slug_options() -> SlugOptions<Self, Option<String>> {
-        SlugOptions::create(Self::slug, |post, slug| post.slug = slug)
-            .generate_slugs_from(Self::title)
+    fn slug_options() -> SlugOptions<Self> {
+        SlugOptions::create(Self::slug).generate_slugs_from(Self::title)
     }
 }
 
 slug_hooks!(Post, Post::slug_options());
 ```
 
-The macro implements Laravel's `Hooks` trait. It is optional. If the model already has hooks, call `Post::slug_options().on_create(draft).await` in `creating` and `.on_update(self, changes).await` in `updating`.
+The macro implements Laravel's `Hooks` trait and adds `Post::find_by_slug`. It is optional. If the model already has hooks, call `Post::slug_options().on_create(draft).await` in `creating` and `.on_update(self, changes).await` in `updating`. A custom lookup can call `Post::slug_options().find_by_slug(slug).await`.
 
 ## 2. Add a slug column to the migration
 
@@ -55,11 +54,11 @@ tx.schema().create("posts", |table| {
 # async fn main() -> laravel::Result<()> {
 # let app = example_app().await;
 # app.scope(async || {
-let post = create!(Post { title: "Hello World" }).await?;
+let mut post = create!(Post { title: "Hello World" }).await?;
 assert_eq!(post.slug.as_deref(), Some("hello-world"));
 
-let another = create!(Post { title: "Hello World" }).await?;
-assert_eq!(another.slug.as_deref(), Some("hello-world-1"));
+update!(post { title: "Hello Universe" }).await?;
+assert_eq!(post.slug.as_deref(), Some("hello-universe"));
 # Ok::<_, laravel::Error>(())
 # }).await
 # }

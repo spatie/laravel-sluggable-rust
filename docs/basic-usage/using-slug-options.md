@@ -5,7 +5,7 @@ weight: 2
 
 `SlugOptions` configures the generation rules for each model. Return a fresh options value from the model's `slug_options()` method. The model, its columns, and its hooks remain application-owned.
 
-The destination is selected by `SlugOptions::create(column, setter)`. Both `String` and `Option<String>` columns work. Use `Option<String>` if you need to distinguish a missing slug from an empty string. The default source must be supplied with `generate_slugs_from` or `generate_slugs_using`.
+Select the destination with `SlugOptions::create(Post::slug)` and the source with `generate_slugs_from(Post::title)`. `SlugOptions<Self>` defaults to an `Option<String>` destination so a missing slug is distinct from an empty string. For a non-nullable `String` column, return `SlugOptions<Self, String>` instead.
 
 ## Separator and language
 
@@ -28,6 +28,42 @@ The destination is selected by `SlugOptions::create(column, setter)`. Both `Stri
 `prevent_overwrite()` skips generation whenever the destination is non-NULL, including an explicitly stored empty string. A missing `Option<String>` still receives a slug.
 
 `skip_generate_when` takes a callback over the pending model values. Returning true skips that save. Source callbacks and scopes use the same context, which reads typed columns with `context.get(Post::title)`. On creation, database defaults and database-generated identifiers are not available yet.
+
+```rust
+# include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/post.rs"));
+# fn main() {
+let options = Post::slug_options().skip_generate_when(|context| {
+    context.get(Post::title).is_some_and(|title| title == "Draft")
+});
+# let _ = options;
+# }
+```
+
+## Scope uniqueness
+
+Use `extra_scope` to limit uniqueness checks, for example to a tenant:
+
+```rust
+use laravel::model::model;
+use spatie_sluggable::SlugOptions;
+
+#[model]
+pub struct Post {
+    pub id: i64,
+    pub tenant_id: i64,
+    pub title: String,
+    pub slug: Option<String>,
+}
+
+let options = SlugOptions::create(Post::slug)
+    .generate_slugs_from(Post::title)
+    .extra_scope(|query, context| {
+        query.filter(Post::tenant_id.eq(context.get(Post::tenant_id).copied().unwrap_or_default()))
+    });
+# let _ = options;
+```
+
+Require a tenant ID on creation and use a matching unique index on `(tenant_id, slug)`. This scopes slug generation, not model authorization. Keep tenant constraints on lookups too.
 
 ## Custom slugs
 

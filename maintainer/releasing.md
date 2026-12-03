@@ -1,13 +1,10 @@
----
-title: Releasing
-weight: 11
----
+# Releasing
 
 The initial crate release is 0.1.0. All subsequent releases must be the next patch, starting with 0.1.1. Major, minor, prerelease, skipped patch and repeated versions are rejected by the release workflow before registry authentication.
 
 ## Release a patch
 
-After release authorization, update Cargo.toml, Cargo.lock and CHANGELOG.md. Run the [quality checks](testing), require green CI, and merge to `main`. A maintainer or administrator tags the reviewed commit with `v` followed by the exact manifest version and pushes that tag.
+After release authorization, update Cargo.toml, Cargo.lock and CHANGELOG.md. Run the [quality checks](testing.md), require green CI, and merge to `main`. A maintainer or administrator tags the reviewed commit with `v` followed by the exact manifest version and pushes that tag.
 
 Publishing runs automatically from `v*` tags, without a required reviewer. The `release` environment allows only those tags, disables administrator bypass, and has no required reviewers. An active tag ruleset restricts tag creation, updates and deletion to maintainers and administrators. Run `python3 scripts/setup-github.py` to verify these settings without replacing existing conflicting protections.
 

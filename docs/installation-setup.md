@@ -9,12 +9,11 @@ You can install the package via Cargo:
 cargo add spatie-laravel-sluggable
 ```
 
-Enable a database driver in your application. The package does not select one for you:
+Enable your database driver on the application's existing `laravel` dependency. The package does not select one for you. For example, add `database-sqlite` to its existing features:
 
 ```toml
 [dependencies]
-spatie-laravel-sluggable = "0.1"
-laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false, features = ["database-sqlite"] }
+laravel = { package = "laravel-rust", version = "0.1", features = ["database-sqlite"] }
 ```
 
 Use `database-postgres` for PostgreSQL or `database-mysql` for MySQL and MariaDB. The package also exposes `sqlite`, `postgres`, and `mysql` convenience features that enable those same drivers.
@@ -33,6 +32,6 @@ let app = Application::configure()
 # let _ = app;
 ```
 
-The provider registers replaceable actions and the stale-URL error renderer. It does not register models, change your schema, or install routes. Configure each model with typed slug options and connect those options to its hooks.
+The provider registers the replaceable actions and stale-URL error renderer. Configure each model's slug options and connect them to its hooks.
 
 Add a nullable string slug column to the model's table, or a JSON column for translated slugs. See [Generating your first slug](basic-usage/getting-started).
