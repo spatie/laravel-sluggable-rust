@@ -13,22 +13,53 @@ Use the model's options to build its key, then resolve incoming composite keys e
 
 ```rust
 # include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/post.rs"));
-use laravel::routing::Params;
+# use laravel::testing::prelude::*;
+use laravel::{Application, prelude::*};
 
 async fn show(Params(key): Params<String>) -> laravel::Result<String> {
     let post = Post::slug_options()
         .resolve_route_binding(Post::query(), &key, None)
-        .await?;
+        .await?
+        .or_abort(404)?;
 
-    match post {
-        Some(post) => Ok(post.title),
-        None => Err(laravel::abort(404)),
-    }
+    Ok(post.title)
 }
-# fn main() {}
+
+# #[tokio::main]
+# async fn main() -> laravel::Result<()> {
+let app = Application::configure()
+# .for_testing(env!("CARGO_MANIFEST_DIR"))
+# .with_env("DB_CONNECTION", "sqlite")
+# .with_config(|config, _| {
+#     use laravel::config::database::{ConnectionConfig, Database};
+#     use laravel::db::sqlx::sqlite::SqliteConnectOptions;
+#     let mut connection = ConnectionConfig::sqlite(
+#         SqliteConnectOptions::new().filename("//localhost/self-healing-example").in_memory(true),
+#     );
+#     connection.max_connections = 1;
+#     config.section_mut::<Database>().add_connection("sqlite", connection);
+# })
+# .with_migrations(laravel::db::migrations!("tests/fixtures/migrations"))
+    .with_providers(|providers| { providers.add(spatie_sluggable::service_provider()); })
+    .with_routing(|routing, _| {
+        routing.web(|route| { route.get("/posts/{key}", show); });
+    })
+    .create();
+# app.command("migrate --force").await.assert_successful();
+# app.scope(async || {
+# let post = create!(Post { title: "Hello World" }).await?;
+
+let url = route!(show, Post::slug_options().route_key(&post, None)?)?;
+# assert!(url.ends_with(&format!("/posts/hello-world-{}", post.id)));
+# app.get(&url).await.assert_ok().assert_see("Hello World");
+# app.get("/posts/missing-999").await.assert_not_found();
+# app.get(&format!("/posts/outdated-{}", post.id)).await.assert_status(308);
+# Ok::<_, laravel::Error>(())
+# }).await
+# }
 ```
 
-Register this handler with `route.get("/posts/{key}", show)`. To generate a URL, use `format!("/posts/{}", Post::slug_options().route_key(&post, None)?)`. The default separator is `-`; `.self_healing("--")` changes it.
+Put the handler in `src/http/handlers/posts.rs` and register it in `src/app.rs`. The `route!` helper builds the URL from the handler, so changing the route's path also updates generated links. The default key separator is `-`; `.self_healing("--")` changes it.
 
 ## Request behavior
 

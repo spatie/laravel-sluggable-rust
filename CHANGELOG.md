@@ -2,6 +2,13 @@
 
 All notable changes to `spatie-laravel-sluggable` will be documented in this file.
 
+## 0.1.1 - 2026-12-03
+
+- Simplify slug options to `SlugOptions::create(Post::slug)` with an optional string destination by default.
+- Add `Post::find_by_slug("my-article")` through `slug_hooks!`, retaining scoped and translated queries.
+- Keep README examples executable without showing their test setup on GitHub.
+- Expand the guides with source columns, translated slugs and native URL and 404 helpers. Move release instructions out of the user guide.
+
 ## 0.1.0 - 2026-12-03
 
 - Generate unique slugs through Laravel Rust model hooks, with typed source and destination columns.

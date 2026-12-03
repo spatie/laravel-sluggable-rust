@@ -15,6 +15,28 @@ fn collect_pages(directory: &Path, pages: &mut Vec<std::path::PathBuf>) -> io::R
 }
 
 fn main() -> io::Result<()> {
+    println!("cargo:rerun-if-changed=README.md");
+    let readme = fs::read_to_string("README.md")?;
+    let (before, example) = readme
+        .split_once("```rust\n")
+        .expect("README has a Rust example");
+    let (example, after) = example.split_once("```").expect("README example is closed");
+    let readme = format!(
+        "{before}```rust\n\
+         # include!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/tests/fixtures/example_app.rs\"));\n\
+         # include!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/tests/fixtures/post.rs\"));\n\
+         # #[tokio::main]\n\
+         # async fn main() -> laravel::Result<()> {{\n\
+         # let app = example_app().await;\n\
+         # app.scope(async || {{\n\
+         {example}\
+         # Ok::<_, laravel::Error>(())\n\
+         # }}).await\n\
+         # }}\n```{after}"
+    );
+    let output = env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR");
+    fs::write(Path::new(&output).join("README.md"), readme)?;
+
     println!("cargo:rerun-if-changed=docs");
     let mut pages = Vec::new();
     collect_pages(Path::new("docs"), &mut pages)?;

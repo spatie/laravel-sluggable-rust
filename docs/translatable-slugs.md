@@ -19,13 +19,37 @@ pub struct Article {
 
 impl Article {
     fn slug_options() -> SlugOptions<Self, Json<BTreeMap<String, String>>> {
-        SlugOptions::create(Self::slug, |article, slug| article.slug = slug)
+        SlugOptions::create(Self::slug)
             .generate_slugs_from(Self::title)
             .with_locales(["en", "nl"])
     }
 }
 
 slug_hooks!(Article, Article::slug_options());
+# include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/example_app.rs"));
+# #[tokio::main]
+# async fn main() -> laravel::Result<()> {
+# let app = example_app().await;
+# app.scope(async || {
+# use laravel::model::create;
+let article = create!(Article {
+    title: Json(BTreeMap::from([
+        ("en".into(), "Hello World".into()),
+        ("nl".into(), "Hallo Wereld".into()),
+    ]))
+}).await?;
+assert_eq!(article.slug.0["en"], "hello-world");
+assert_eq!(article.slug.0["nl"], "hallo-wereld");
+
+let found = Article::find_by_slug("hello-world").await?;
+# assert_eq!(found.unwrap().id, article.id);
+# let found = Article::slug_options()
+#     .find_by_slug_query(Article::query(), "hallo-wereld", Some("nl"), Some("en"))
+#     .first().await?;
+# assert_eq!(found.unwrap().id, article.id);
+# Ok::<_, laravel::Error>(())
+# }).await
+# }
 ```
 
 Both columns need a JSON type in the migration. Configure at least one locale. Slugs are generated and checked for uniqueness within each locale. Updating the English title does not make the Dutch slug collide with the model's own row. Unconfigured locales already present in the destination are preserved.
@@ -38,7 +62,7 @@ Explicitly supplied, nonempty translated slugs are preserved per locale and stil
 
 ## Finding models by slug
 
-`find_by_slug_query(Article::query(), "my-article", Some("nl"), Some("en"))` searches the Dutch slug and then includes the English fallback in the same grouped condition. Add visibility or tenant constraints to the supplied query as usual.
+`find_by_slug` uses the first configured locale, English in this example. `find_by_slug_query(Article::query(), "my-article", Some("nl"), Some("en"))` searches both the Dutch slug and the English fallback in the same grouped condition. Add visibility or tenant constraints to the supplied query as usual.
 
 ## Self-healing URLs
 
