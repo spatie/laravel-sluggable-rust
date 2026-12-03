@@ -1,11 +1,10 @@
 # Changelog
 
-All notable changes to `{{crate_name}}` will be documented in this file.
+All notable changes to `spatie-laravel-sluggable` will be documented in this file.
 
-## Unreleased
+## 0.1.0 - 2026-12-03
 
-- Return `Package` from the provider and require Package Tools 0.1.5. Document default-on embedded migrations and the additive `.without_migrations()` opt-out for application-owned schemas.
-- Follow Laravel's native Section/environment discovery convention while retaining lazy services and application overrides.
-- Include nested test helpers and fixtures in generated crate archives, excluding Python bytecode.
-- Use Package Tools 0.1.2 and document native resource and testing conventions in the existing v1 guides.
-- Initial development.
+- Generate unique slugs through Laravel Rust model hooks, with typed source and destination columns.
+- Support custom sources, generation controls, tenant scopes, language maps, separators, suffixes and action replacements.
+- Generate translated JSON slugs and resolve self-healing URLs with customizable 308 redirects.
+- Test oldest and newest Laravel Rust with SQLite, PostgreSQL, MySQL and MariaDB, plus Linux, macOS and Windows CI.

@@ -1,23 +1,50 @@
-# {{description}}
+<a href="https://spatie.be/open-source"><picture><source media="(prefers-color-scheme: dark)" srcset="https://spatie.be/packages/header/laravel-sluggable/html/dark.webp"><img alt="Logo for laravel-sluggable" src="https://spatie.be/packages/header/laravel-sluggable/html/light.webp"></picture></a>
 
-Registry publication is disabled while this package is under development.
+# Generate slugs when saving Laravel Rust models
 
-<!--delete-->
----
-Use this template to create a Laravel Rust package:
+[![Crates.io](https://img.shields.io/crates/v/spatie-laravel-sluggable.svg)](https://crates.io/crates/spatie-laravel-sluggable)
+[![CI](https://github.com/spatie/laravel-sluggable-rust/actions/workflows/ci.yml/badge.svg)](https://github.com/spatie/laravel-sluggable-rust/actions/workflows/ci.yml)
+[![MIT License](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE.md)
 
-1. Press "Use this template" and create a repository named `laravel-<name>-rust`.
-2. Install [GitHub CLI](https://cli.github.com/), run `gh auth login` with repository Administration write access, and clone your new repository with its GitHub `origin` remote.
-3. Run `python3 configure.py` (Windows: `py -3 configure.py`) to replace the placeholders, configure GitHub settings and remove the template-only files. Use `--no-github` for offline/CI configuration.
-4. Have fun creating your package.
+This package generates a unique slug for any Laravel Rust model whenever it is created or updated. Define the model's slug options and connect them to Laravel's native hooks.
 
-Requires Python 3.11+ for configuration and [Rust](https://rustup.rs/) 1.99+ for the library. See [SKELETON.md](SKELETON.md) for template maintenance and non-interactive use. This template follows `spatie/package-skeleton-laravel` and `spatie/package-skeleton-rust`; there is no `spatie/package-template-laravel` repository.
+```rust
+# include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/example_app.rs"));
+# #[tokio::main]
+# async fn main() -> laravel::Result<()> {
+# let app = example_app().await;
+# app.scope(async || {
+use laravel::model::{model, create};
+use spatie_sluggable::{SlugOptions, slug_hooks};
 
----
-<!--/delete-->
-{{description}}
+#[model(hooks, table = "example_posts")]
+pub struct Post {
+    pub id: i64,
+    pub title: String,
+    pub slug: Option<String>,
+}
+
+impl Post {
+    fn slug_options() -> SlugOptions<Self, Option<String>> {
+        SlugOptions::create(Self::slug, |post, slug| post.slug = slug)
+            .generate_slugs_from(Self::title)
+    }
+}
+
+slug_hooks!(Post, Post::slug_options());
+
+let post = create!(Post { title: "activerecord is awesome" }).await?;
+assert_eq!(post.slug.as_deref(), Some("activerecord-is-awesome"));
+# Ok::<_, laravel::Error>(())
+# }).await
+# }
+```
+
+Slugs are unique by default. You can combine source columns, provide callbacks, scope uniqueness, change suffixes, or preserve existing slugs. JSON columns support one slug per locale. Self-healing route keys combine the slug with the primary key, so renamed titles can redirect old links with HTTP 308.
 
 ## Support us
+
+[<img src="https://spatie.be/github-ad-image/laravel-sluggable-rust.jpg" width="419px" />](https://spatie.be/github-ad-click/laravel-sluggable-rust)
 
 We invest a lot of resources into creating [best in class open source packages](https://spatie.be/open-source). You can support us by [buying one of our paid products](https://spatie.be/open-source/support-us).
 
@@ -25,82 +52,51 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 
 ## Installation
 
-Requires Rust 1.99+, `laravel-rust >=0.1.0, <1.0` and `spatie-laravel-package-tools >=0.1.5, <1.0` from crates.io. Use a path dependency during development:
+Requires Rust 1.99+, Laravel Rust >=0.1.0, <1.0 and Package Tools >=0.1.5, <1.0.
 
 ```toml
 [dependencies]
-{{crate_name}} = { path = "../{{repository}}" }
-laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false }
+spatie-laravel-sluggable = "0.1"
+laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false, features = ["database-sqlite"] }
 ```
 
-For another repository, use a Git dependency pinned to a reviewed commit. Registry publication is disabled with `publish = false`. No GitHub token is needed for the template's public dependencies. See [installation and setup](docs/installation-and-setup.md).
+Select your application's database driver, then register `spatie_sluggable::service_provider()` in `with_providers`. See [installation and setup](https://spatie.be/docs/laravel-sluggable-rust/v1/installation-setup).
 
-## Usage
+## Documentation
 
-```rust
-# #[tokio::main]
-# async fn main() {
-use laravel::{Application, config::Env};
-use {{crate_import}}::{Config, Service, service_provider};
+All documentation is available [on our documentation site](https://spatie.be/docs/laravel-sluggable-rust).
 
-let app = Application::configure()
-    .replace_env(Env::default())
-    .with_providers(|providers| {
-        providers.add(service_provider());
-    })
-    .create();
-
-assert!(app.config().section::<Config>().enabled);
-assert!(app.resolve::<Service>().await.enabled);
-# }
-```
-
-See the [usage guide](https://github.com/{{owner}}/{{repository}}/blob/main/docs/usage.md).
-
-The provider discovers its derived `Config` section before application configuration. Set `{{env_prefix}}_ENABLED=false` to disable the example service, or override individual fields with `config.section_mut::<Config>()` in `with_config`. Invalid environment values stop startup. Application service bindings still take precedence over the package singleton.
-
-The example runs inside an application's async runtime; rustdoc supplies a hidden Tokio entry point. Real applications can keep their normal environment loading instead of `replace_env(Env::default())`.
+See [generating your first slug](https://spatie.be/docs/laravel-sluggable-rust/v1/basic-usage/getting-started), [translatable slugs](https://spatie.be/docs/laravel-sluggable-rust/v1/translatable-slugs), and [overriding actions](https://spatie.be/docs/laravel-sluggable-rust/v1/advanced-usage/overriding-actions).
 
 ## Testing
 
 ```sh
-cargo test --locked --all-targets --all-features
-cargo test --locked --doc --all-features
+cargo test --locked --all-targets --features sqlite
+cargo test --locked --doc --features sqlite
 ```
 
-See [all quality checks](https://github.com/{{owner}}/{{repository}}/blob/main/docs/testing.md). Native Laravel tests send requests through a host route to verify defaults, configuration overrides and service replacements. The README and Markdown guides are tested by rustdoc, including setup on hidden `# ` lines.
+CI tests Laravel Rust 0.1.0 and the latest compatible release with SQLite, PostgreSQL, MySQL, and MariaDB. Stable Rust runs on Linux, macOS, and Windows. See [testing](docs/testing.md) for the database setup and other checks.
 
 ## Changelog
 
-See [CHANGELOG.md](https://github.com/{{owner}}/{{repository}}/blob/main/CHANGELOG.md).
+Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
 
 ## Contributing
 
-See [CONTRIBUTING.md](https://github.com/{{owner}}/{{repository}}/blob/main/CONTRIBUTING.md) and the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/).
+See [CONTRIBUTING](CONTRIBUTING.md). Follow the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/).
 
-Using an AI coding agent? Load Apollo's [rust-best-practices skill](https://github.com/apollographql/skills/tree/main/skills/rust-best-practices) when writing or reviewing code in this package.
+## Security
 
-### Release setup
-
-Configuration automatically enables Discussions, disables Projects and Wiki, and creates the `release` environment without required reviewers, with administrator bypass disabled and exactly one custom deployment tag rule, `v*`. An active tag ruleset restricts creation, updates and deletion of `v*` tags to maintainers and admins. Existing protections are verified, never overwritten. Setup requires an authenticated GitHub CLI with Administration write access and organization approval where applicable. No token is stored in this repository.
-
-If setup was skipped or refused, authenticate and run `python3 scripts/setup-github.py`. Review conflicts at [environment settings](https://github.com/{{owner}}/{{repository}}/settings/environments); repository features are at [settings](https://github.com/{{owner}}/{{repository}}/settings). The command exits nonzero if setup remains incomplete, leaves the configured files in place, and prints the remaining steps:
-
-1. Review Cargo.toml and `cargo package --list`, and require [green CI](https://github.com/{{owner}}/{{repository}}/actions/workflows/ci.yml).
-2. Obtain explicit authorization for the first stable manual crates.io publication. If the manifest has `publish = false`, remove it only when authorized. Use a local crates.io token for this initial publication, not a GitHub Actions secret. Trusted publishing cannot create a new crate.
-3. After the crate exists, open [{{crate_name}} settings](https://crates.io/crates/{{crate_name}}/settings) and add a GitHub trusted publisher: owner `{{owner}}`, repository `{{repository}}`, workflow `release.yml`, environment `release`.
-
-The configurator never tags, pushes or publishes. Later authorized releases use the generated workflow and must be the next stable patch on `main`; major and minor releases are rejected. See [releasing](docs/releasing.md).
-
-## Security Vulnerabilities
-
-Report vulnerabilities privately using the instructions in [SECURITY.md](https://github.com/{{owner}}/{{repository}}/blob/main/SECURITY.md).
+Report vulnerabilities privately using the instructions in [SECURITY.md](SECURITY.md).
 
 ## Credits
 
-- [{{author_name}}](https://github.com/{{author_username}})
-- [All contributors](https://github.com/{{owner}}/{{repository}}/graphs/contributors)
+- [Freek Van der Herten](https://github.com/freekmurze)
+- [All contributors](https://github.com/spatie/laravel-sluggable-rust/graphs/contributors)
+- [voku/portable-ascii](https://github.com/voku/portable-ascii) for its MIT-licensed language maps.
+
+Based on [spatie/laravel-sluggable](https://github.com/spatie/laravel-sluggable).
 
 ## License
 
-The MIT License (MIT). See [LICENSE.md](https://github.com/{{owner}}/{{repository}}/blob/main/LICENSE.md).
+The MIT License (MIT). Please see [License File](LICENSE.md) for more information.

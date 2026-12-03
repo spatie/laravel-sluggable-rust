@@ -9,8 +9,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REPOSITORY = "{{owner}}/{{repository}}"
-CRATE = "{{crate_name}}"
+REPOSITORY = "spatie/laravel-sluggable-rust"
+CRATE = "spatie-laravel-sluggable"
 POLICY = {"protected_branches": False, "custom_branch_policies": True}
 TAG_RULESET = {
     "name": "Release tags: maintainers and admins",

@@ -1,46 +1,33 @@
 ---
 title: Testing
-weight: 5
+weight: 10
 ---
 
-Run these checks from the package directory:
+Run the model integration tests and executable guides with SQLite:
 
 ```sh
 cargo fmt --all -- --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
-cargo test --locked --all-targets --all-features
-cargo test --locked --doc --all-features
+cargo test --locked --all-targets --features sqlite
+cargo test --locked --doc --features sqlite
 cargo doc --locked --no-deps --all-features
-cargo package --locked --list
+cargo package --locked --features sqlite
 ```
 
-Set `RUSTDOCFLAGS` to `-D warnings` when running the documentation commands. In POSIX shells, prefix each command with `RUSTDOCFLAGS='-D warnings'`. In PowerShell, first run `$env:RUSTDOCFLAGS = '-D warnings'`.
+The tests create real Laravel applications with the package provider, host-owned migrations and routes. Model creates and updates verify persistence, unique suffixes, explicit slugs, skip settings, source callbacks, scopes, transliteration, JSON locales, and replaceable actions. HTTP requests verify canonical URLs and stale redirects.
 
-README.md and all Markdown pages in docs/ participate in rustdoc tests. Setup lines prefixed with `# ` compile and execute but are hidden in rendered rustdoc. Assertions check the examples' results.
+README.md and all Markdown guides participate in rustdoc tests. Hidden `# ` lines provide imports, migrated SQLite fixtures and assertions. Run doctests separately; `--all-targets` does not include them.
 
-Check the minimum supported Rust version:
+## Other databases
 
-```sh
-rustup toolchain install 1.99.0 --profile minimal
-cargo +1.99.0 test --locked --all-targets --all-features
-cargo +1.99.0 test --locked --doc --all-features
-```
+Point `TEST_DATABASE_URL` at a disposable test database and set `TEST_DATABASE_DRIVER` to `pgsql` or `mysql`. Then run the same integration tests with `--no-default-features --features postgres` or `--no-default-features --features mysql`. MariaDB uses the MySQL driver.
 
-Check security advisories:
+Laravel's `refresh_database()` creates isolated database copies and wraps each test in a rolled-back transaction. The database user needs permission to create databases. Never use production database credentials for this command.
 
-```sh
-cargo install cargo-audit --locked
-cargo audit
-```
+## Version and platform coverage
 
-CI runs stable checks on Linux, macOS and Windows, and the MSRV and audit checks on Linux. An audit requires access to the RustSec advisory database.
+CI tests Laravel Rust 0.1.0 and the latest compatible release on Linux, macOS and Windows with SQLite. The database matrix repeats both Laravel versions with PostgreSQL 17, MySQL 8.4 and MariaDB 11. A separate job tests Rust 1.99.0; the platform matrix uses stable Rust.
 
-## Test application
+CI also regenerates the language maps from a pinned portable-ascii commit and checks for changes. The generated file contains the upstream MIT license. The package behavior was inventoried from `spatie/laravel-sluggable` at `bb23b584efcc133ab9bd72ff1f6c4fae589c039d`.
 
-`tests/provider.rs` follows Laravel's [package testing setup](https://laravel.com/rust/docs/packages#testing-packages). Its `configure()` helper returns an `ApplicationBuilder` using `for_testing(env!("CARGO_MANIFEST_DIR"))`, registers the package provider and adds a host-owned `/host` route that injects `Service`. `create()` builds a fresh application for each `#[laravel::test(app = create)]` test.
-
-The routed requests verify that the service receives package defaults, environment settings and final application configuration. A malformed environment value must stop startup and identify the setting. Separate cases replace the package binding through `with_services` and swap it with `app.swap` before a request. Configuration assertions alone would miss a service initialized before application overrides ran.
-
-For a test with custom settings, use `#[laravel::test]` without an `Application` argument and build from `configure().with_config(...).create()` inside the test. Keep shared application setup in these helpers; do not share a booted application across tests. When tests span multiple files, move the helpers into `tests/common/mod.rs` and pass `common::create` to the macro.
-
-No database, external service or GitHub token is required. Keep Cargo.lock committed after configuration. Packaging lists the intended files without publishing; `publish = false` remains enabled.
+Run `cargo audit` with access to the RustSec advisory database to check dependency advisories.

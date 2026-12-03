@@ -14,98 +14,139 @@ concurrency:
 env:
   RUSTFLAGS: -D warnings
   RUSTDOCFLAGS: -D warnings
-  CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
-  GH_TOKEN: ${{ secrets.SPATIE_GITHUB_TOKEN }}
 
 jobs:
   test:
-    name: Stable / ${{ matrix.os }}
+    name: ${{ matrix.os }} / Laravel ${{ matrix.laravel }} / SQLite
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
-    env:
-      RUSTUP_TOOLCHAIN: stable
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
+        laravel: [oldest, latest]
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Authenticate private dependency reads
-        if: env.GH_TOKEN != ''
-        shell: bash
-        run: |
-          git config --global credential.https://github.com.helper '!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - uses: actions/setup-python@v7
-        if: hashFiles('configure.py') != ''
-        with:
-          python-version: '3.11'
-      - name: Test template configurator
-        if: hashFiles('configure.py') != ''
-        run: python -m unittest discover -s tests -p 'test_configure.py' -v
-      - name: Configure template sample
-        if: hashFiles('configure.py') != ''
-        run: |
-          python configure.py --defaults --no-check --no-github
-          cargo generate-lockfile
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.laravel }}
+      - name: Resolve Laravel version
+        shell: bash
+        run: |
+          if [ '${{ matrix.laravel }}' = oldest ]; then
+            cargo update -p laravel-rust --precise 0.1.0
+          else
+            cargo update -p laravel-rust
+          fi
       - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
-      - run: cargo test --locked --all-targets --all-features
-      - run: cargo test --locked --doc --all-features
+      - run: cargo test --locked --all-targets --features sqlite
+      - run: cargo test --locked --doc --features sqlite
       - run: cargo doc --locked --no-deps --all-features
-      - run: cargo package --locked --list --allow-dirty
+      - run: cargo package --locked --allow-dirty --features sqlite
+      - name: Verify generated language maps
+        if: runner.os == 'Linux' && matrix.laravel == 'latest'
+        shell: bash
+        run: |
+          git clone https://github.com/voku/portable-ascii "$RUNNER_TEMP/portable-ascii"
+          git -C "$RUNNER_TEMP/portable-ascii" checkout 559f8b7d7ba1d8aa7ed2567384b19b053766454f
+          python3 scripts/port-language-maps.py "$RUNNER_TEMP/portable-ascii"
+          cargo fmt --all
+          git diff --exit-code -- src/language_maps.rs
+
+  databases:
+    name: Laravel ${{ matrix.laravel }} / ${{ matrix.database }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        laravel: [oldest, latest]
+        database: [postgres, mysql, mariadb]
+        include:
+          - database: postgres
+            driver: pgsql
+            feature: postgres
+            url: postgres://postgres:secret@127.0.0.1:5432/sluggable_test
+          - database: mysql
+            driver: mysql
+            feature: mysql
+            url: mysql://root:secret@127.0.0.1:3306/sluggable_test
+          - database: mariadb
+            driver: mysql
+            feature: mysql
+            url: mysql://root:secret@127.0.0.1:3307/sluggable_test
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: sluggable_test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: secret
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: sluggable_test
+        ports: ['3306:3306']
+        options: --health-cmd "mysqladmin ping -h 127.0.0.1 -psecret" --health-interval 5s --health-timeout 5s --health-retries 30
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: secret
+          MARIADB_ROOT_HOST: '%'
+          MARIADB_DATABASE: sluggable_test
+        ports: ['3307:3306']
+        options: --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.database }}-${{ matrix.laravel }}
+      - name: Resolve Laravel version
+        run: |
+          if [ '${{ matrix.laravel }}' = oldest ]; then
+            cargo update -p laravel-rust --precise 0.1.0
+          else
+            cargo update -p laravel-rust
+          fi
+      - run: cargo test --locked --all-targets --no-default-features --features ${{ matrix.feature }}
+        env:
+          TEST_DATABASE_DRIVER: ${{ matrix.driver }}
+          TEST_DATABASE_URL: ${{ matrix.url }}
 
   msrv:
     name: MSRV / 1.99.0
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Authenticate private dependency reads
-        if: env.GH_TOKEN != ''
-        shell: bash
-        run: |
-          git config --global credential.https://github.com.helper '!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.99.0
-      - name: Configure template sample
-        if: hashFiles('configure.py') != ''
-        run: |
-          python3 configure.py --defaults --no-check --no-github
-          cargo generate-lockfile
       - uses: Swatinem/rust-cache@v2
-      - run: cargo +1.99.0 test --locked --all-targets --all-features
-      - run: cargo +1.99.0 test --locked --doc --all-features
+      - run: cargo test --locked --all-targets --features sqlite
+      - run: cargo test --locked --doc --features sqlite
 
   audit:
     name: Security audit
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      RUSTUP_TOOLCHAIN: stable
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Authenticate private dependency reads
-        if: env.GH_TOKEN != ''
-        shell: bash
-        run: |
-          git config --global credential.https://github.com.helper '!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'
       - uses: dtolnay/rust-toolchain@stable
-      - name: Configure template sample
-        if: hashFiles('configure.py') != ''
-        run: |
-          python3 configure.py --defaults --no-check --no-github
-          cargo generate-lockfile
       - uses: Swatinem/rust-cache@v2
       - run: cargo install cargo-audit --locked
       - run: cargo audit

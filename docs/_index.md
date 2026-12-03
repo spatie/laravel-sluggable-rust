@@ -1,6 +1,6 @@
 ---
 title: v1
-slogan: {{description_quoted}}
-githubUrl: https://github.com/{{owner}}/{{repository}}
+slogan: "Generate slugs when saving Laravel Rust models"
+githubUrl: https://github.com/spatie/laravel-sluggable-rust
 branch: main
 ---
