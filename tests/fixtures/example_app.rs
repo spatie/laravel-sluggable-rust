@@ -17,7 +17,7 @@ async fn example_app() -> laravel::Application {
             config.section_mut::<Database>().add_connection("sqlite", connection);
         })
         .with_providers(|providers| { providers.add(spatie_sluggable::service_provider()); })
-        .with_migrations(laravel::db::migrations!("tests/fixtures/migrations"))
+        .with_migrations(laravel_rust_database_macros::migrations!("tests/fixtures/migrations"))
         .create();
     app.command("migrate --force").await.assert_successful();
     app
