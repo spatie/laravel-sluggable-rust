@@ -133,7 +133,9 @@ fn configure() -> laravel::foundation::ApplicationBuilder {
         .with_providers(|providers| {
             providers.add(service_provider());
         })
-        .with_migrations(laravel::db::migrations!("tests/migrations"))
+        .with_migrations(laravel_rust_database_macros::migrations!(
+            "tests/migrations"
+        ))
         .with_routing(|routing, _| {
             routing.web(|route| {
                 route.get("/posts/{key}", show);

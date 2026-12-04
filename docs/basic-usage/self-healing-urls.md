@@ -39,7 +39,7 @@ let app = Application::configure()
 #     connection.max_connections = 1;
 #     config.section_mut::<Database>().add_connection("sqlite", connection);
 # })
-# .with_migrations(laravel::db::migrations!("tests/fixtures/migrations"))
+# .with_migrations(laravel_rust_database_macros::migrations!("tests/fixtures/migrations"))
     .with_providers(|providers| { providers.add(spatie_sluggable::service_provider()); })
     .with_routing(|routing, _| {
         routing.web(|route| { route.get("/posts/{key}", show); });
