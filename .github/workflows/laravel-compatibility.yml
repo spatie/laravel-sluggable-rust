@@ -21,7 +21,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        laravel: ['0.1.0', 'latest']
+        include:
+          - laravel: '0.1.0'
+            package-tools: '0.1.5'
+          - laravel: '0.2.0'
+            package-tools: '0.1.7'
+          - laravel: '0.3.0'
+            package-tools: '0.1.8'
+          - laravel: latest
+            package-tools: latest
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -32,10 +40,12 @@ jobs:
       - name: Select framework version
         env:
           LARAVEL_VERSION: ${{ matrix.laravel }}
+          PACKAGE_TOOLS_VERSION: ${{ matrix.package-tools }}
         run: |
-          cargo generate-lockfile
-          if [ "$LARAVEL_VERSION" != latest ]; then
-            cargo update -p laravel-rust-database-macros@0.1 --precise "$LARAVEL_VERSION"
+          if [ "$PACKAGE_TOOLS_VERSION" = latest ]; then
+            cargo update -p spatie-laravel-package-tools
+          else
+            cargo update -p spatie-laravel-package-tools --precise "$PACKAGE_TOOLS_VERSION"
           fi
           if [ "$LARAVEL_VERSION" = latest ]; then
             latest=$(curl -fsS https://index.crates.io/la/ra/laravel-rust | jq -rs '[.[] | select(.yanked == false) | .vers | select(test("^0[.][0-9]+[.][0-9]+$"))] | max_by(split(".") | map(tonumber))')
