@@ -3,7 +3,7 @@ title: Requirements
 weight: 2
 ---
 
-This package requires Rust 1.99 or higher and `spatie-laravel-package-tools` >=0.1.8, <1.0. Package-tools requires Laravel Rust 0.3 or newer; the package's direct Laravel requirement remains >=0.1.0, <1.0.
+This package requires Rust 1.99 or higher, Laravel Rust >=0.3.0, <1.0 and `spatie-laravel-package-tools` >=0.1.8, <1.0.
 
 SQLite, PostgreSQL, MySQL and MariaDB are supported. Enable the matching Laravel database feature in your application. No database driver is enabled by default.
 

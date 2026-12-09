@@ -21,7 +21,7 @@ features = ["sqlite"]
 name = "spatie_sluggable"
 
 [dependencies]
-laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false, features = ["database"] }
+laravel = { package = "laravel-rust", version = ">=0.3.0, <1.0", default-features = false, features = ["database"] }
 spatie-laravel-package-tools = ">=0.1.8, <1.0"
 thiserror = "2"
 percent-encoding = "2"
