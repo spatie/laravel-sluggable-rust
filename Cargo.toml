@@ -1,6 +1,6 @@
 [package]
 name = "spatie-laravel-sluggable"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.99"
 authors = ["Freek Van der Herten <freek@spatie.be>"]
@@ -22,7 +22,7 @@ name = "spatie_sluggable"
 
 [dependencies]
 laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false, features = ["database"] }
-spatie-laravel-package-tools = ">=0.1.5, <1.0"
+spatie-laravel-package-tools = ">=0.1.8, <1.0"
 thiserror = "2"
 percent-encoding = "2"
 
@@ -33,7 +33,7 @@ postgres = ["laravel/database-postgres"]
 mysql = ["laravel/database-mysql"]
 
 [dev-dependencies]
-laravel-rust-database-macros = "0.1"
+spatie-laravel-package-tools = { version = ">=0.1.8, <1.0", features = ["database"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 serde_json = "1"
 

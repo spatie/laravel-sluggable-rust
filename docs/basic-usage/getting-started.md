@@ -36,7 +36,7 @@ The macro implements Laravel's `Hooks` trait and adds `Post::find_by_slug`. It i
 The package writes the slug into the column you configured, so the table needs a matching string column. In your table migration:
 
 ```rust
-# async fn migrate(tx: &mut laravel::db::AnyTransaction<'_>) -> laravel::Result<()> {
+# async fn migrate(tx: &mut laravel::db::Transaction<'_>) -> laravel::Result<()> {
 tx.schema().create("posts", |table| {
     table.id();
     table.string("title");

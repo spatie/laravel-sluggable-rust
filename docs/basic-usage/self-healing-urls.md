@@ -31,15 +31,14 @@ let app = Application::configure()
 # .for_testing(env!("CARGO_MANIFEST_DIR"))
 # .with_env("DB_CONNECTION", "sqlite")
 # .with_config(|config, _| {
-#     use laravel::config::database::{ConnectionConfig, Database};
-#     use laravel::db::sqlx::sqlite::SqliteConnectOptions;
+#     use laravel::config::database::{ConnectionConfig, Database, SqliteOptions};
 #     let mut connection = ConnectionConfig::sqlite(
-#         SqliteConnectOptions::new().filename("//localhost/self-healing-example").in_memory(true),
+#         SqliteOptions::new().filename("//localhost/self-healing-example").in_memory(true),
 #     );
 #     connection.max_connections = 1;
 #     config.section_mut::<Database>().add_connection("sqlite", connection);
 # })
-# .with_migrations(laravel_rust_database_macros::migrations!("tests/fixtures/migrations"))
+# .with_migrations(spatie_package_tools::migrations!("tests/fixtures/migrations"))
     .with_providers(|providers| { providers.add(spatie_sluggable::service_provider()); })
     .with_routing(|routing, _| {
         routing.web(|route| { route.get("/posts/{key}", show); });

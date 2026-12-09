@@ -114,12 +114,10 @@ fn configure() -> laravel::foundation::ApplicationBuilder {
         .with_config(|config, _| {
             #[cfg(feature = "sqlite")]
             if std::env::var("TEST_DATABASE_URL").is_err() {
-                use laravel::config::database::{ConnectionConfig, Database};
-                use laravel::db::sqlx::sqlite::SqliteConnectOptions;
+                use laravel::config::database::{ConnectionConfig, Database, SqliteOptions};
 
-                // A drive-free absolute name also survives SQLx's Windows URL conversion.
                 let mut connection = ConnectionConfig::sqlite(
-                    SqliteConnectOptions::new()
+                    SqliteOptions::new()
                         .filename("//localhost/sluggable-memory")
                         .in_memory(true),
                 );
@@ -133,9 +131,7 @@ fn configure() -> laravel::foundation::ApplicationBuilder {
         .with_providers(|providers| {
             providers.add(service_provider());
         })
-        .with_migrations(laravel_rust_database_macros::migrations!(
-            "tests/migrations"
-        ))
+        .with_migrations(spatie_package_tools::migrations!("tests/migrations"))
         .with_routing(|routing, _| {
             routing.web(|route| {
                 route.get("/posts/{key}", show);
