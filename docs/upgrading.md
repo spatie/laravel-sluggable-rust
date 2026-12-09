@@ -5,10 +5,6 @@ weight: 9
 
 Releases stay in the 0.1 patch series. Keep your Cargo requirement at `"0.1"` and review the [changelog](changelog) before updating.
 
-## From 0.1.1 to 0.1.2
-
-Package-tools 0.1.8 requires Laravel Rust 0.3 or newer. Use `laravel::db::Transaction` in migrations and `laravel::config::database::SqliteOptions` for programmatic SQLite configuration. Slug options and stored values are unchanged.
-
 ## From 0.1.0 to 0.1.1
 
 Remove the setter closure from `SlugOptions::create(Post::slug, |post, slug| post.slug = slug)`. Write `SlugOptions::create(Post::slug)` instead. Laravel's typed column now assigns the generated value on updates as well as creates.

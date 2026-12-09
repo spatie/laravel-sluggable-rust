@@ -1,4 +1,10 @@
-pub async fn migrate(tx: &mut laravel::db::Transaction<'_>) -> laravel::Result<()> {
+use std::hash::{DefaultHasher, Hash, Hasher};
+
+pub fn migrations() -> laravel::db::Migrations {
+    let mut build = DefaultHasher::new();
+    include_str!("2026_12_03_000001_create_example_posts.rs").hash(&mut build);
+    laravel::db::Migrations::__new(build.finish(), cfg!(test), vec![
+        laravel::db::__Migration::__new("2026_12_03_000001_create_example_posts", laravel::db::__Step::Transaction(|tx| Box::pin(async move {
     tx.schema().create("posts", |table| {
         table.id();
         table.string("title");
@@ -15,4 +21,6 @@ pub async fn migrate(tx: &mut laravel::db::Transaction<'_>) -> laravel::Result<(
         table.json("title");
         table.json("slug");
     }).await
+        }))),
+    ])
 }

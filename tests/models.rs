@@ -12,6 +12,11 @@ use spatie_sluggable::{
 };
 use std::{collections::BTreeMap, future::Future, pin::Pin, sync::Arc};
 
+#[path = "migrations/2026_12_03_000002_create_articles.rs"]
+mod articles_migration;
+#[path = "migrations/2026_12_03_000001_create_posts.rs"]
+mod posts_migration;
+
 #[model(hooks)]
 struct Post {
     id: i64,
@@ -114,13 +119,10 @@ fn configure() -> laravel::foundation::ApplicationBuilder {
         .with_config(|config, _| {
             #[cfg(feature = "sqlite")]
             if std::env::var("TEST_DATABASE_URL").is_err() {
-                use laravel::config::database::{ConnectionConfig, Database, SqliteOptions};
+                use laravel::config::database::{ConnectionConfig, Database};
 
-                let mut connection = ConnectionConfig::sqlite(
-                    SqliteOptions::new()
-                        .filename("//localhost/sluggable-memory")
-                        .in_memory(true),
-                );
+                let mut connection =
+                    ConnectionConfig::new("sqlite:////localhost/sluggable-memory?mode=memory");
                 connection.max_connections = 1;
                 config
                     .section_mut::<Database>()
@@ -131,7 +133,11 @@ fn configure() -> laravel::foundation::ApplicationBuilder {
         .with_providers(|providers| {
             providers.add(service_provider());
         })
-        .with_migrations(spatie_package_tools::migrations!("tests/migrations"))
+        .with_migrations({
+            let mut migrations = posts_migration::migrations();
+            migrations.add(articles_migration::migrations());
+            migrations
+        })
         .with_routing(|routing, _| {
             routing.web(|route| {
                 route.get("/posts/{key}", show);

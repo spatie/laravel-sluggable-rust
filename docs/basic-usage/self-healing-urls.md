@@ -25,20 +25,19 @@ async fn show(Params(key): Params<String>) -> laravel::Result<String> {
     Ok(post.title)
 }
 
+# mod example_migration { include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/migrations/2026_12_03_000001_create_example_posts.rs")); }
 # #[tokio::main]
 # async fn main() -> laravel::Result<()> {
 let app = Application::configure()
 # .for_testing(env!("CARGO_MANIFEST_DIR"))
 # .with_env("DB_CONNECTION", "sqlite")
 # .with_config(|config, _| {
-#     use laravel::config::database::{ConnectionConfig, Database, SqliteOptions};
-#     let mut connection = ConnectionConfig::sqlite(
-#         SqliteOptions::new().filename("//localhost/self-healing-example").in_memory(true),
-#     );
+#     use laravel::config::database::{ConnectionConfig, Database};
+#     let mut connection = ConnectionConfig::new("sqlite:////localhost/self-healing-example?mode=memory");
 #     connection.max_connections = 1;
 #     config.section_mut::<Database>().add_connection("sqlite", connection);
 # })
-# .with_migrations(spatie_package_tools::migrations!("tests/fixtures/migrations"))
+# .with_migrations(example_migration::migrations())
     .with_providers(|providers| { providers.add(spatie_sluggable::service_provider()); })
     .with_routing(|routing, _| {
         routing.web(|route| { route.get("/posts/{key}", show); });
