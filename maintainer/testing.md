@@ -23,7 +23,7 @@ Laravel's `refresh_database()` creates isolated database copies and wraps each t
 
 ## Version and platform coverage
 
-CI tests Laravel Rust 0.1.0 and the latest compatible release on Linux, macOS and Windows with SQLite. The database matrix repeats both Laravel versions with PostgreSQL 17, MySQL 8.4 and MariaDB 11. A separate job tests Rust 1.99.0; the platform matrix uses stable Rust.
+CI tests Laravel Rust 0.3.0 and the latest compatible release on Linux, macOS and Windows with SQLite. The database matrix repeats both Laravel versions with PostgreSQL 17, MySQL 8.4 and MariaDB 11. The compatibility workflow explicitly covers Laravel 0.3, 0.4 and latest with Package Tools 0.1.10 or newer. A separate job tests Rust 1.99.0; the platform matrix uses stable Rust.
 
 CI also regenerates the language maps from a pinned portable-ascii commit and checks for changes. The generated file contains the upstream MIT license. The package behavior was inventoried from `spatie/laravel-sluggable` at `bb23b584efcc133ab9bd72ff1f6c4fae589c039d`.
 

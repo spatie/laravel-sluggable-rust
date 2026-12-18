@@ -3,7 +3,9 @@ title: Requirements
 weight: 2
 ---
 
-This package requires Rust 1.99 or higher, Laravel Rust >=0.1.0, <1.0 and `spatie-laravel-package-tools` >=0.1.5, <1.0.
+This package requires Rust 1.99 or higher, Laravel Rust >=0.3.0, <1.0 and `spatie-laravel-package-tools` >=0.1.10, <1.0.
+
+`service_provider()` returns `spatie_package_tools::Package<spatie_sluggable::Config>`. The package-owned marker keeps this provider distinct from other nested package providers.
 
 SQLite, PostgreSQL, MySQL and MariaDB are supported. Enable the matching Laravel database feature in your application. No database driver is enabled by default.
 
