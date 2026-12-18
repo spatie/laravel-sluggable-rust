@@ -2,6 +2,11 @@
 
 All notable changes to `spatie-laravel-sluggable` will be documented in this file.
 
+## 0.1.2 - Unreleased
+
+- Require Package Tools >=0.1.10, <1.0 to keep nested package providers distinct. `service_provider()` now returns `Package<Config>` instead of `Package`.
+- Require Laravel Rust >=0.3.0, <1.0 and test 0.3, 0.4 and the latest release.
+
 ## 0.1.1 - 2026-12-03
 
 - Simplify slug options to `SlugOptions::create(Post::slug)` with an optional string destination by default.

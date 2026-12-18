@@ -53,8 +53,8 @@ impl Default for Config {
 }
 
 /// Register the package's replaceable actions through Laravel package-tools.
-pub fn service_provider() -> Package {
-    Package::new("sluggable")
+pub fn service_provider() -> Package<Config> {
+    Package::<Config>::new("sluggable")
         .config_defaults(Config::default())
         .register(|app| {
             app.errors().dont_report::<StaleSelfHealingUrl>();
